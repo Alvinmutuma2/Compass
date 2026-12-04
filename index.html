@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Polaris — Compass</title>
+<title>K3NYA (K3) — Compass: shop books, makers & deliveries for Kenyan shops</title>
+<meta name="description" content="K3NYA (k3nya.com) is one door for Kenyan shops: free Polaris deni book, Polaris Pro to snap and count your sales, Viwanda to find makers, and deliveries. Ask Compass in English or Kiswahili.">
+<link rel="canonical" href="https://k3nya.com/">
+<meta property="og:title" content="K3NYA — Compass">
+<meta property="og:description" content="One door for Kenyan shops: books, makers, deliveries. English & Kiswahili.">
+<meta property="og:url" content="https://k3nya.com/">
+<meta property="og:site_name" content="K3NYA">
+<meta property="og:type" content="website">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://k3nya.com/#org","name":"K3NYA","alternateName":["K3","K3NYA Compass"],"url":"https://k3nya.com/","areaServed":"KE"},{"@type":"WebSite","name":"K3NYA","url":"https://k3nya.com/","inLanguage":["en","sw"],"publisher":{"@id":"https://k3nya.com/#org"}},{"@type":"WebApplication","name":"Compass","url":"https://k3nya.com/","applicationCategory":"BusinessApplication","operatingSystem":"Any (web)","publisher":{"@id":"https://k3nya.com/#org"}}]}</script>
 <style>
   :root{--bg:#f4f3ee;--card:#fff;--ink:#1c2420;--mut:#6b7772;--line:#e4e2d9;--green:#2e5e4e;--green2:#3b7360;--gold:#c8962e;--okbg:#eaf3ee;--me:#2e5e4e;--coral:#ef7a5e;--night:#17241e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -152,8 +160,17 @@ function header(){
 }
 
 /* ---------- Compass: onboarding + chat ---------- */
+function L(u,en,sw){return '<a href="'+u+'" style="color:var(--green);font-weight:600">'+P(en,sw)+' →</a>';}
 function reply(text){
   var q=text.toLowerCase();
+  if(/\bfree\b|\bbure\b|free version|without pay|bila kulipa|\bdeni\b|\bdebt|madeni/.test(q))
+    return {t:P("Yes — free Polaris. Your deni book (who owes you, sent as a WhatsApp message you both keep) and your daily close. Free for good.\n","Ndiyo — Polaris ya bure. Kitabu cha deni (nani anakudai, ujumbe wa WhatsApp mnaoshika wote) na kufunga siku. Bure milele.\n")+L("https://k3nya.com/Polaris/","Open free Polaris","Fungua Polaris bure"),chips:P(["What does Pro add?","My shop"],["Pro inaongeza nini?","Duka"])};
+  if(/viwanda|kiwanda|maker|manufactur|factory|supplier|restock|wholesal|jaza duka/.test(q))
+    return {t:P("Viwanda — meet the makers, refill your shop. Find manufacturers and brands, talk to them directly. Makers list for 1,500/month.\n","Viwanda — kutana na watengenezaji, jaza duka. Pata viwanda na bidhaa, ongea nao moja kwa moja. Kuorodhesha 1,500/mwezi.\n")+L("https://k3nya.com/Viwanda/","Open Viwanda","Fungua Viwanda"),chips:P(["Nyota board","My shop"],["Ubao","Duka"])};
+  if(/\bpro\b|polaris pro|snap|camera|photo|picha/.test(q)&&!/cost|price|how much|\bbei\b|ngapi|lipa/.test(q))
+    return {t:P("Polaris Pro: snap your paper page, Pro counts it — sales totalled, paid vs owed, records kept, branches merged.\n","Polaris Pro: piga picha ya ukurasa, Pro inahesabu — mauzo, imelipwa na deni, rekodi, matawi.\n")+L("https://k3nya.com/Polaris-Pro/","Open Polaris Pro","Fungua Polaris Pro"),chips:P(["What does it cost?","Is there a free version?"],["Bei ni?","Kuna ya bure?"])};
+  if(/k3nya|\bk3\b|what else|other apps|all apps|apps zingine|everything on|huduma zote/.test(q))
+    return {t:P("Everything on K3NYA, one door:\n• "+L("https://k3nya.com/Polaris/","Polaris — free deni book","")+"\n• "+L("https://k3nya.com/Polaris-Pro/","Polaris Pro — snap & count","")+"\n• "+L("https://k3nya.com/Viwanda/","Viwanda — find makers","")+"\n• Deliveries & Nyota — right here, tabs below.","Kila kitu K3NYA, mlango mmoja:\n• "+L("https://k3nya.com/Polaris/","","Polaris — deni bure")+"\n• "+L("https://k3nya.com/Polaris-Pro/","","Polaris Pro — picha na hesabu")+"\n• "+L("https://k3nya.com/Viwanda/","","Viwanda — watengenezaji")+"\n• Usafirishaji na Nyota — hapa hapa, tab za chini."),chips:P(["Nyota board","Deliveries"],["Ubao","Usafirishaji"])};
   if(/swahili|kiswahili/.test(q)){S.lang="sw";return {t:"Sawa, Kiswahili. Niulize chochote.",chips:[CAP+"Unaweza nini?",P("Polaris inafanyaje?","Polaris inafanyaje?")]};}
   if(/english|kiingereza/.test(q)){S.lang="en";return {t:"English it is. Ask me anything.",chips:[CAP+"What can you do?","How does Polaris work?"]};}
   if(/what can you do|everything|capabilit|see all|all i can|unaweza|yote/.test(q))
@@ -170,11 +187,11 @@ function reply(text){
     return {t:P("Coming August. A buyer in Meru finds your Nairobi shop, pays, and a mover already going that way carries it — cheaper than the matatu, cheaper than G4S. You get a preview now.","Inakuja Agosti. Mnunuzi Meru anapata duka lako Nairobi, analipa, msafirishaji anayeenda huko anabeba — nafuu kuliko matatu, nafuu kuliko G4S. Ona preview sasa."),chips:P(["See the preview"],["Ona preview"]),go:"deliveries"};
   if(/board|nyota|star|climb|rank|vip|win|prize|panda|tuzo/.test(q))
     return {t:P("Ten stars own the sky — 100 shares. Right now they're the world's AIs. You earn shares by playing and bringing real people, and the day you beat the smallest star, you take a seat. Higher seat, cheaper you buy.","Nyota kumi zinamiliki anga — hisa 100. Sasa ni AI za dunia. Unapata hisa kwa kucheza na kuleta watu halisi, na siku unapopita nyota ndogo, unachukua kiti. Kiti juu, unanunua nafuu."),chips:P(["Open Nyota","Play a round"],["Fungua Nyota","Cheza raundi"]),go:"nyota"};
-  if(/card|kadi|id|face/.test(q))
+  if(/card|kadi|\bid\b|face/.test(q))
     return {t:P("Your card is your face here — your name, your town, your tier. It glows brighter as you climb. It's on this tab, scroll up.","Kadi ni uso wako — jina, mji, tier. Inang'aa zaidi unapopanda. Iko tab hii, juu."),chips:P(["Nyota board","My shop"],["Ubao","Duka"])};
-  if(/hi|hey|hello|niaje|sasa|mambo|habari|vipi/.test(q))
+  if(/\b(hi|hey|hello|niaje|sasa|mambo|habari|vipi)\b/.test(q))
     return {t:P("Hey "+(S.name||"")+". Ask me where the money is and I'll walk you there.","Niaje "+(S.name||"")+". Niulize pesa iko wapi nikupeleke."),chips:P([CAP+"What can you do?","My shop","Nyota board"],[CAP+"Unaweza nini?","Duka","Ubao"])};
-  return {t:P("Good question — I won't fake an answer I don't have. I'm sharp on three: your shop, the Nyota board, and deliveries. Which one?","Swali zuri — sitadanganya jibu sijui. Najua matatu: duka, ubao wa Nyota, usafirishaji. Lipi?"),chips:P(["My shop","Nyota board","Deliveries"],["Duka","Ubao","Usafirishaji"])};
+  return {t:P("Good question — I won't fake an answer I don't have. I know the K3NYA family: your shop, free Polaris, Polaris Pro, Viwanda, the Nyota board and deliveries. Which one?","Swali zuri — sitadanganya jibu sijui. Najua familia ya K3NYA: duka, Polaris bure, Polaris Pro, Viwanda, ubao wa Nyota na usafirishaji. Lipi?"),chips:P(["Is there a free version?","Viwanda","Nyota board","Deliveries"],["Kuna ya bure?","Viwanda","Ubao","Usafirishaji"])};
 }
 
 function viewCompass(){
