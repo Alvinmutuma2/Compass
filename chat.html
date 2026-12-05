@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>k3nya.com/chat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and sure; you decide, Claude does the rest. IDEA: a brand card that builds itself while you talk.
+   PICTURE: your live brand card above the conversation. COLOUR: white paper, charcoal ink, one clay accent; your brand colour fills the card.
+   TYPE: Instrument Serif for brand names, Instrument Sans for everything else. LAYOUT: card on top, chat below, one composer. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141413);--soft:light-dark(#f4f3ef,#1f1e1b);--line:light-dark(#e6e4dd,#2e2d29);--ink:light-dark(#1a1915,#f2f0ea);--mut:light-dark(#6b6960,#a3a095);--acc:#d97757}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100dvh;display:flex;flex-direction:column;max-width:600px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px;flex:none}
+.top .t{flex:1;font-size:15px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .t b{color:var(--ink);font-weight:600}
+.ib{min-width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:17px;padding:0 12px;flex:none}
+.ib:disabled{opacity:.35;cursor:default}
+.btn{min-height:52px;border:0;border-radius:26px;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px;padding:0 24px;width:100%}
+.ghost{min-height:48px;border-radius:24px;border:1px solid var(--line);background:var(--bg);font-weight:500;padding:0 18px;width:100%}
+.mut{color:var(--mut)}.small{font-size:13px}
+</style>
+<div id="app" aria-live="polite"></div>
+
+<style>
+/* the brand card */
+.cardwrap{padding:0 14px;flex:none}
+.bc{position:relative;border-radius:22px;padding:18px 18px 14px;color:#fff;background:var(--b,#d97757);overflow:hidden;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;transition:background .4s}
+.bc::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12)}
+.bc .mono{grid-row:span 2;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:34px;line-height:1}
+.bc .nm{font-size:clamp(26px,7vw,34px);line-height:1.05;overflow-wrap:anywhere}
+.bc .tg{font-size:14px;opacity:.9}
+.bc .row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
+.bc .pill{font-size:13px;padding:3px 10px;border-radius:12px;background:rgba(0,0,0,.18);white-space:nowrap}
+.bc .ft{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.85;margin-top:8px;position:relative;z-index:1}
+.bc.big{grid-template-columns:1fr;padding:28px 22px 20px;min-height:340px;align-content:start}
+.bc.big .mono{grid-row:auto;width:84px;height:84px;font-size:52px;border-radius:24px;margin-bottom:14px}
+.bc.big .nm{font-size:clamp(40px,11vw,56px)}.bc.big .tg{font-size:17px}
+.bc.big .ft{margin-top:auto;padding-top:24px}
+.stat{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.stat div{border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+</style>
+
+<style>
+/* conversation */
+.thread{flex:1;overflow-y:auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;white-space:pre-wrap;animation:up .2s ease-out}
+.m.c{align-self:flex-start}
+.m.c .who{font-size:12px;color:var(--mut);margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.m.c .who i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block}
+.m.u{align-self:flex-end;background:var(--soft);border-radius:18px 18px 4px 18px;padding:9px 14px}
+.done{font-size:13px;color:var(--mut);border-left:2px solid var(--acc);padding-left:8px;align-self:flex-start}
+@keyframes up{from{opacity:0;transform:translateY(5px)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 8px;flex:none;scrollbar-width:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);font-size:14px;white-space:nowrap}
+.comp{flex:none;padding:6px 12px 14px;display:flex;gap:8px;align-items:flex-end}
+.comp textarea{flex:1;min-height:50px;max-height:140px;border-radius:25px;border:1px solid var(--line);background:var(--soft);padding:13px 18px;font-size:16px;resize:none}
+.send{width:50px;height:50px;border-radius:25px;border:0;background:var(--acc);color:#fff;font-size:20px;flex:none}
+.send:disabled{opacity:.4}
+</style>
+
+<style>
+/* first-run walkthrough */
+.intro{flex:1;display:flex;flex-direction:column;padding:10px 22px 22px;gap:18px;overflow-y:auto}
+.intro h1{font-size:clamp(38px,10vw,54px);line-height:1.02;margin:6px 0 0}
+.steps{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.steps li b{font-family:"Instrument Serif",serif;font-size:30px;line-height:1;color:var(--acc);width:24px;flex:none}
+.steps li.off{opacity:.35}
+</style>
+
+<script>
+{
+const KEY='k3chat.v1';
+const fresh=()=>({v:['intro'],introN:0,brand:{name:'',tagline:'',colour:'#d97757',shelf:'',offer:'',price:'',whatsapp:'',statuses:[],links:[]},hist:[],msgs:[],seen:false});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app'),cur=()=>S.v[S.v.length-1];
+const slug=()=>(S.brand.name||'yourbrand').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,18)||'yourbrand';
+const okHex=h=>/^#[0-9a-f]{6}$/i.test(h||'');
+let AI=null,busy=false;try{window.claude?.use?.('sample').then(x=>{AI=x;render()}).catch(()=>{})}catch(e){}
+
+function card(big){const b=S.brand,n=b.name||'Your brand';
+ return `<div class="bc ${big?'big':''}" style="--b:${okHex(b.colour)?b.colour:'#d97757'}"><span class="mono serif">${esc(n[0].toUpperCase())}</span>
+ <span class="nm serif">${esc(n)}</span><span class="tg">${esc(b.tagline||'Tell Claude what you do. This card fills itself in.')}</span>
+ ${b.shelf||b.offer||b.price?`<div class="row">${b.shelf?`<span class="pill">${esc(b.shelf)}</span>`:''}${b.offer?`<span class="pill">${esc(b.offer)}</span>`:''}${b.price?`<span class="pill">${esc(b.price)}</span>`:''}</div>`:''}
+ <div class="ft"><span>k3nya.com/@${esc(slug())}</span><span>Made with Claude on K3</span></div></div>`}
+
+/* ---------- first run ---------- */
+const INTRO=[['You decide.','Your name, your colours, what you sell, your price. Say it the way you\'d say it to a friend.'],['Claude does the rest.','It writes your status, sets up your brand card, and makes your pay link. You watch it happen.'],['Share your card.','Post it to your WhatsApp status. Everyone who taps it lands on your K3 page.']];
+function vIntro(){const n=S.introN;
+ return `<div class="top"><button class="ib" data-a="ib" aria-label="Back" ${n?'':'disabled'}>←</button><span class="t"><b>k3nya.com</b>/chat</span></div>
+ <div class="intro"><h1 class="serif">Your brand, run by one conversation.</h1>${card(false)}
+ <ol class="steps">${INTRO.map(([h,p],i)=>`<li class="${i>n?'off':''}"><b>${i+1}</b><span><strong>${h}</strong><br><span class="mut">${p}</span></span></li>`).join('')}</ol>
+ <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px"><button class="btn" data-a="in">${n<2?'Next':'Start talking'}</button>${n<2?'<button class="ghost" data-a="skip">Skip</button>':''}</div></div>`}
+
+/* ---------- chat ---------- */
+const CHIPS0=['My shop is called…','Make my colours calmer','Write my first status','Make a pay link for 2,000','Explain how I get paid','Other'];
+function vChat(){
+ return `<div class="top"><button class="ib" data-a="back" aria-label="Back">←</button><span class="t"><b>k3nya.com</b>/chat</span>
+ <button class="ib" data-a="undo" aria-label="Undo last change" ${S.hist.length?'':'disabled'}>↶</button><button class="ib" data-a="view" aria-label="Open my card">▢</button><button class="ib" data-a="new" aria-label="New chat">＋</button></div>
+ <div class="cardwrap">${card(false)}</div>
+ <div class="thread" id="th">${S.msgs.length?'':`<div class="m c"><div class="who"><i></i>Claude</div>Hi. I run your brand on K3. Tell me what you do, in your own words, and I'll set everything up. Nothing changes unless you say so.</div>`}
+ ${S.msgs.map(m=>m.r==='u'?`<div class="m u">${esc(m.t)}</div>`:m.r==='d'?`<div class="done">${esc(m.t)}</div>`:`<div class="m c"><div class="who"><i></i>Claude</div><span>${esc(m.t)}</span></div>`).join('')}</div>
+ <div class="chips">${CHIPS0.map(c=>`<button data-a="chip" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <form class="comp" data-a="say"><textarea id="tx" rows="1" placeholder="${busy?'Claude is working…':'Tell Claude what you want'}" aria-label="Message"></textarea><button class="send" aria-label="Send" ${busy?'disabled':''}>↑</button></form>`}
+
+function vCard(){const b=S.brand,link=`https://k3nya.com/@${slug()}`,wa='https://wa.me/?text='+encodeURIComponent(`${b.name||'My brand'}: ${b.tagline||''} ${link}`);
+ return `<div class="top"><button class="ib" data-a="back" aria-label="Back">←</button><span class="t"><b>Your card</b></span></div>
+ <div class="intro" style="padding-top:4px">${card(true)}
+ <a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${wa}" target="_blank" rel="noopener">Share to WhatsApp status</a>
+ <button class="ghost" data-a="copy" data-t="${esc(link)}">Copy my link</button>
+ ${b.statuses.length?`<div class="stat"><span class="small mut">Your statuses</span>${b.statuses.map(s=>`<div><strong>${esc(s.title)}</strong><br><span class="mut">${esc(s.abstract)}</span></div>`).join('')}</div>`:''}
+ ${b.links.length?`<div class="stat"><span class="small mut">Your pay links</span>${b.links.map(l=>`<div><strong>${esc(l.label)}</strong> · KES ${esc(l.amount)}<br><span class="mut small">${esc(l.url)}</span></div>`).join('')}</div>`:''}
+ <p class="mut small">Preview. Links and pay links here are examples and don't take real payments yet.</p></div>`}
+
+const V={intro:vIntro,chat:vChat,card:vCard};
+function render(){const keep=document.getElementById('tx')?.value;app.innerHTML=V[cur()]();const th=document.getElementById('th');if(th)th.scrollTop=th.scrollHeight;const tx=document.getElementById('tx');if(tx&&keep)tx.value=keep}
+const go=v=>{S.v.push(v);save();render()},back=()=>{if(S.v.length>1)S.v.pop();else{S.v=['intro'];S.introN=0}save();render()};
+const snap=()=>{S.hist.push(JSON.stringify(S.brand));if(S.hist.length>30)S.hist.shift()};
+
+/* tools Claude can use: the user decides, Claude does */
+const TOOLS=[
+ {name:'update_brand',description:'Change the user\'s brand card. Only pass fields the user asked to change or clearly implied.',inputSchema:{type:'object',properties:{name:{type:'string'},tagline:{type:'string',description:'under 70 characters'},colour:{type:'string',description:'hex like #2f6f4e'},shelf:{type:'string',description:'one of Food, Timber, Money, School, Farm, Beauty, Tech, Other'},offer:{type:'string',description:'short, e.g. Wardrobes'},price:{type:'string',description:'e.g. From KES 2,000'},whatsapp:{type:'string'}}},
+  execute(i){snap();const b=S.brand;for(const k of ['name','tagline','shelf','offer','price','whatsapp'])if(typeof i[k]==='string')b[k]=i[k].slice(0,80);if(okHex(i.colour))b.colour=i.colour;S.msgs.push({r:'d',t:'Updated your card: '+Object.keys(i).join(', ')});save();render();return{ok:true,brand:b}}},
+ {name:'post_status',description:'Add a status to the user\'s K3 shelf.',inputSchema:{type:'object',properties:{title:{type:'string'},abstract:{type:'string',description:'one line, price and place'}},required:['title','abstract']},
+  execute(i){snap();S.brand.statuses.unshift({title:String(i.title).slice(0,60),abstract:String(i.abstract).slice(0,140)});S.msgs.push({r:'d',t:'Posted a status: '+i.title});save();render();return{ok:true}}},
+ {name:'make_pay_link',description:'Create a K3 Pay link. Money goes straight to the user\'s own till; K3 never holds it. Refuse betting, crypto, forex, loans, investment schemes.',inputSchema:{type:'object',properties:{label:{type:'string'},amount:{type:'number'}},required:['label','amount']},
+  execute(i){snap();const url=`https://k3nya.com/pay/${slug()}-${Math.random().toString(36).slice(2,6)}`;S.brand.links.unshift({label:String(i.label).slice(0,50),amount:Number(i.amount).toLocaleString(),url});S.msgs.push({r:'d',t:'Made a pay link: '+i.label});save();render();return{ok:true,url}}}];
+
+async function send(t){t=t.trim();if(!t||busy)return;S.msgs.push({r:'u',t});save();
+ if(!AI){S.msgs.push({r:'c',t:'Claude isn\'t reachable in this view. Open this page inside the Claude app to talk to it.'});save();render();return}
+ busy=true;const reply={r:'c',t:'…'};S.msgs.push(reply);render();
+ const hist=S.msgs.filter(m=>m.r!=='d'&&m!==reply).slice(-12).map(m=>({role:m.r==='u'?'user':'assistant',content:m.t}));
+ while(hist.length&&hist[0].role!=='user')hist.shift();
+ const last=hist.pop();
+ const brief=`You are Claude, running this person's brand on k3nya.com (Kenya). The person decides; you do the work with your tools. Their brand right now: ${JSON.stringify({...S.brand,statuses:S.brand.statuses.length,links:S.brand.links.length})}.
+Rules: act with tools when they ask for a change; never change what they did not ask for. Write warm, plain English (Swahili if they write Swahili), under 70 words, no markdown, no lists. When you talk about money or payments, go slowly: one point per sentence, and only the point they need now. K3 facts: free to post a preprint; KES 5,000 gives a status a Sign up button; rank is earned by joins, never bought; K3 never holds money, payments go straight to their own till or Pochi. Pick colours that suit the trade and read well with white text.
+Their message: ${last.content}`;
+ hist.push({role:'user',content:brief});
+ try{const r=await AI(hist,{tools:TOOLS,modelTier:'default',cache:false,onText:({text})=>{reply.t=text;const th=document.getElementById('th');const sp=th?.lastElementChild?.querySelector('span');if(sp&&S.msgs[S.msgs.length-1]===reply)sp.textContent=text}});reply.t=r.text||'Done.'}
+ catch(e){reply.t=e.code==='rate_limited'?'Lots of requests right now. Try again in a minute.':e.code==='not_granted'?'Claude needs your permission to answer here. Tap send again to allow it.':'Something went wrong. Try again.'}
+ S.msgs.splice(S.msgs.indexOf(reply),1);S.msgs.push(reply);busy=false;save();render()}
+
+app.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='FORM')return;const a=b.dataset.a;
+ if(a==='in'){if(S.introN<2){S.introN++;save();render()}else{S.seen=true;S.v=['chat'];save();render()}}
+ else if(a==='skip'){S.seen=true;S.v=['chat'];save();render()}
+ else if(a==='ib'){S.introN=Math.max(0,S.introN-1);save();render()}
+ else if(a==='back')back();
+ else if(a==='view')go('card');
+ else if(a==='undo'){const h=S.hist.pop();if(h){S.brand=JSON.parse(h);S.msgs.push({r:'d',t:'Undid the last change.'});save();render()}}
+ else if(a==='new'){const n=fresh();n.v=['chat'];n.seen=true;n.introN=2;n.brand=S.brand;n.hist=S.hist;S=n;S.msgs=[];save();render()}
+ else if(a==='chip'){const c=b.dataset.c,tx=document.getElementById('tx');if(c==='Other'||c.endsWith('…')){tx.value=c==='Other'?'':c.replace('…',' ');tx.focus()}else send(c)}
+ else if(a==='copy'){try{await navigator.clipboard.writeText(b.dataset.t);b.textContent='Copied'}catch(err){b.textContent=b.dataset.t}}
+});
+app.addEventListener('submit',e=>{e.preventDefault();const tx=document.getElementById('tx');const v=tx.value;tx.value='';send(v)});
+app.addEventListener('keydown',e=>{if(e.target.id==='tx'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();const v=e.target.value;e.target.value='';send(v)}});
+if(S.seen&&cur()==='intro')S.v=['chat'];
+render();
+}
+</script>
+</body>
+</html>
