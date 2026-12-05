@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K3 Compass preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly registrar — professional, short, a little academic. IDEA: enrolment chat that shrinks into a search bar over a library-shelf scroll.
+   PICTURE: the chat itself, then one big status per screen. COLOUR: deep slate ground, white ink, one orange accent.
+   TYPE: Outfit for titles and numbers, Inter for text. LAYOUT: one screen, one action, back on every screen. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#0e1525);--card:light-dark(#fff,#1c2333);--line:light-dark(#e3e6ec,#2b3245);--ink:light-dark(#0e1525,#f5f9fc);--mut:light-dark(#5c6577,#9da2b0);--acc:#f26207;--ok:light-dark(#0a7d4f,#3fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,.num{font-family:Outfit,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none}
+.top h1{font-size:18px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-size:18px;padding:0 10px;flex:none}
+.ib:disabled{opacity:.35;cursor:default}
+.body{flex:1;overflow-y:auto;padding:18px 16px 24px}
+.btn{width:100%;min-height:52px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;font-size:17px}
+.ghost{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500}
+.mut{color:var(--mut)}.small{font-size:13px}
+.field{margin:0 0 14px}.field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
+.field textarea{min-height:90px;resize:vertical}
+.hint{background:var(--ink);color:var(--bg);font-size:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex:none}
+.hint span{flex:1}.hint button{background:none;border:0;color:inherit;font-weight:600;min-height:36px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}.kv b{font-weight:600;white-space:nowrap}
+</style>
+<div id="app" aria-live="polite"></div>
+
+<style>
+/* enrolment chat */
+.chat{flex:1;overflow-y:auto;padding:16px 14px 10px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:84%;padding:10px 14px;border-radius:16px;font-size:16px;animation:pop .2s ease-out}
+.msg.k3{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.me{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:6px}
+.av{width:26px;height:26px;border-radius:8px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 12px Outfit}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.dock{flex:none;border-top:1px solid var(--line);padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button,.chips label{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--acc);background:var(--card);color:var(--ink);font-weight:500;display:inline-flex;align-items:center}
+.chips .main{background:var(--acc);color:#fff}
+.say{display:flex;gap:8px}.say input,.say textarea{flex:1;min-height:48px;border-radius:24px;border:1px solid var(--line);background:var(--card);padding:10px 16px;font-size:16px}
+.say textarea{border-radius:14px;min-height:96px}
+.send{width:48px;height:48px;border-radius:24px;border:0;background:var(--acc);color:#fff;font-size:20px;flex:none}
+.idc{background:linear-gradient(135deg,#1c2333,#0e1525);color:#f5f9fc;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;border:1px solid #2b3245;max-width:320px}
+.idc .num{font-size:24px}.idc small{color:#9da2b0}.idc .bar{height:6px;border-radius:3px;background:var(--acc);width:40%}
+</style>
+
+<style>
+/* home: compass bar + scroll */
+.cbar{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 14px;text-align:left;color:var(--mut);font-size:15px;overflow:hidden;white-space:nowrap}
+.cbar svg{flex:none}
+.shelves{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;flex:none;border-bottom:1px solid var(--line);scrollbar-width:none}
+.shelves button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap}
+.shelves button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.feed{flex:1;overflow-y:auto;scroll-snap-type:y mandatory}
+.card{scroll-snap-align:start;height:100%;padding:14px 14px 10px;display:flex}
+.in{flex:1;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:22px 20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.in.rise{border-color:var(--acc)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tag{padding:3px 9px;border-radius:8px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.tag.pub{color:var(--ok);border-color:currentColor}.tag.rise{color:var(--acc);border-color:currentColor}
+.in h2{font-size:clamp(28px,7.5vw,38px)}
+.abs{font-size:17px;color:var(--mut);margin:0}
+.cite{margin-top:auto;display:flex;align-items:baseline;gap:8px}
+.cite .num{font-size:clamp(56px,18vw,88px);font-weight:700;color:var(--acc)}
+.cite span{font-size:15px;color:var(--mut);line-height:1.3}
+.joined{min-height:52px;border-radius:12px;display:grid;place-items:center;font-weight:600;color:var(--ok);border:1px solid currentColor;width:100%}
+.pos{position:absolute;top:18px;right:18px;font-family:Outfit;font-size:14px;color:var(--mut)}
+.empty{padding:40px 20px;text-align:center}
+.sheet{position:fixed;inset:0;background:rgba(5,8,15,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet>div{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:22px 18px 26px;display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-size:26px}
+</style>
+
+<style>
+/* compass search */
+.q{flex:1;min-height:44px;border-radius:22px;border:1px solid var(--acc);background:var(--card);padding:0 16px;font-size:16px}
+.types{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line);flex:none;scrollbar-width:none}
+.types button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap}
+.types button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.res{display:flex;flex-direction:column;gap:8px}
+.sec{font:600 14px Outfit;color:var(--mut);margin:14px 0 2px}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:left;width:100%}
+.row b{display:block}.row small{color:var(--mut);font-size:13px;display:block}
+.row .k{flex:none;font:600 12px Inter;padding:3px 8px;border-radius:7px;background:var(--bg);border:1px solid var(--line)}
+.ask{border-color:var(--acc)}
+.ans{border-radius:12px;background:var(--card);border:1px solid var(--line);padding:12px 14px;white-space:pre-wrap}
+.ans .q2{font-weight:600;margin-bottom:6px;white-space:normal}
+.list{display:flex;flex-direction:column;gap:8px}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.choice button{min-height:84px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:left;padding:10px 12px}
+.choice button[aria-pressed=true]{border:2px solid var(--acc)}
+.choice b{display:block;font-family:Outfit;font-size:20px}
+.pay{border-radius:12px;background:var(--bg);border:1px dashed var(--line);padding:14px;margin-bottom:14px;font-size:15px}.pay .num{font-size:30px}
+</style>
+
+<script>
+{
+const KEY='k3compass.v2';
+const FIELDS=['All','Food','Timber','Money','School','Farm','Beauty','Tech'];
+const DAY=864e5,now=Date.now();
+const SEED=[
+ {id:'s1',f:'Food',t:'Mama Wanjiku Chapati Delivery',a:'Hot chapati to Ruiru offices before 8am. 10 for 200 bob.',by:'Wanjiku · Ruiru',p:1,j:64,d:40},
+ {id:'s2',f:'Timber',t:'Cut-to-size cypress for wardrobes',a:'Send your measurements, get a quote in one hour, delivered in Nairobi.',by:'Mwariama Timber · Ruiru',p:1,j:41,d:30},
+ {id:'s3',f:'Money',t:'Polaris, the free deni book',a:'Write who owes you on your phone. Reminders go out by themselves.',by:'K3 · Nairobi',p:1,j:118,d:60},
+ {id:'s4',f:'School',t:'Zeta City maths for Grade 10',a:'From Euler to the Riemann Hypothesis, one lesson a day, free.',by:'Zeta City',p:1,j:22,d:20},
+ {id:'s5',f:'Farm',t:'Avocado seedlings, grafted Hass',a:'Meru nursery, 150 bob each, transport to Nairobi on Fridays.',by:'Kinoti Nursery · Maua',p:1,j:9,d:3},
+ {id:'s6',f:'Beauty',t:'Braids at home, Kasarani',a:'Knotless and cornrows. I come to you, booking a day before.',by:'Achieng · Kasarani',p:1,j:6,d:2},
+ {id:'s7',f:'Tech',t:'Phone screen fixed in 40 minutes',a:'Luthuli Avenue. Original screens, 3-month warranty.',by:'Otieno Fix · CBD',p:1,j:33,d:25},
+ {id:'s8',f:'Food',t:'Mutura nights, Saturdays only',a:'Githurai 45, from 6pm. Bring your friends.',by:'Kamau · Githurai',p:0,j:0,s:14,d:4},
+ {id:'s9',f:'Money',t:'Chama book for 20 members',a:'I keep the records for your chama and send a monthly statement.',by:'Nduta · Thika',p:0,j:0,s:8,d:6},
+ {id:'s11',f:'Tech',t:'Block Wi-Fi vouchers, KES 10 to 1,000',a:'10 bob for an hour up to 1,000 for a month. Max 3 vouchers a day per person.',by:'Ruiru Block Wi-Fi',p:1,j:12,d:2},
+ {id:'s10',f:'Farm',t:'Telephone farmer? I check your shamba',a:'Weekly photos and a short report from your farm in Kiambu.',by:'Mutua · Kiambu',p:1,j:4,d:1}
+].map(x=>({s:0,...x,d:now-x.d*DAY}));
+const TUITION=[
+ {t:'KCSE maths tuition, Ruiru',a:'Saturdays 9 to 12, KES 2,000 a month',by:'Mr Njoroge'},
+ {t:'Grade 10 coding club, Kahawa Sukari',a:'Build a website in 6 weeks, KES 3,500',by:'Code Kahawa'},
+ {t:'Zeta City, Euler to Riemann',a:'Free online maths course, one lesson a day',by:'Zeta City'},
+ {t:'Bookkeeping for shop owners, Thika',a:'Two evenings a week, KES 1,500',by:'Nduta'},
+ {t:'English and Kiswahili holiday tuition, Githurai',a:'December holidays, KES 1,200 a week',by:'Mwalimu Atieno'}];
+const NEWS=[
+ {t:'Cypress prices steady in Ruiru yards this week',a:'Crawled from yard notice boards'},
+ {t:'Three new shops on the Timber shelf',a:'From K3 activity'},
+ {t:'Holiday tuition demand rising in Githurai',a:'Crawled from posters and statuses'},
+ {t:'Chapati delivery joins doubled in Ruiru',a:'From K3 activity'}];
+const SAMPLE_C=[['Kendi','0722118903'],['Murithi','0711240567'],['Gatwiri','0733419822'],['Otieno','0702556013'],['Achieng','0745980116'],['Kamau','0790213478'],['Wanjiku','0719664020'],['Kinoti','0728330951'],['Mutua','0756114672'],['Nduta','0768902310'],['Baraka','0712007845'],['Zawadi','0798551260']];
+
+const fresh=()=>({v:['onb'],step:0,log:[],hist:[],me:{},contacts:[],cres:null,pasting:false,shelf:'All',joined:{},posts:SEED,hints:{},sheet:null,draft:{tier:'pub'},type:'All',q:'',chat:[],other:false,noPick:false,pay:null,payN:0,payQ:''});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=document.getElementById('app');
+const cur=()=>S.v[S.v.length-1];
+const go=v=>{S.v.push(v);S.sheet=null;save();render()};
+const back=()=>{if(S.sheet){S.sheet=null}else if(cur()==='onb'){undo();return}else if(S.v.length>1)S.v.pop();save();render()};
+const top=(t,right='')=>`<div class="top"><button class="ib" data-a="back" aria-label="Back" ${S.v.length>1||(cur()==='onb'&&S.hist.length)?'':'disabled'}>←</button><h1>${t}</h1>${right}</div>`;
+const hint=(k,t)=>S.hints[k]?'':`<div class="hint"><span>${t}</span><button data-a="hint" data-k="${k}">Got it</button></div>`;
+const CMP=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#f26207" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#f26207"/></svg>`;
+const norm=p=>{let d=String(p).replace(/\D/g,'');if(d.startsWith('254'))d='0'+d.slice(3);if(d.length===9&&/^[17]/.test(d))d='0'+d;return /^0[17]\d{8}$/.test(d)?d:''};
+const onK3=k=>(+k.slice(-1))%4===0||(+k.slice(-2,-1))===1;
+const matric=()=>'K3-26-'+String(norm(S.me.ph||'0700000000')).slice(-4);
+let AI=null;try{window.claude?.use?.('sample').then(x=>{AI=x}).catch(()=>{})}catch(e){}
+
+/* ---------- enrolment chat ---------- */
+const STEPS=[
+ {say:()=>['Hi, I\'m K3.','I help people in Kenya find the people they trade with. Most of us grow business through who we know. That\'s social engineering. K3 adds economic engineering: who buys, who pays, who joins.','Enrolment takes about a minute. Shall we begin?'],
+  chips:['Let\'s enrol','What do I get?']},
+ {say:()=>['First, what should I call you?'],input:{k:'n',ph:'Your name',type:'text',ac:'name'}},
+ {say:()=>[`Nice to meet you, ${S.me.n}. What's your phone number? It's your login, and how buyers reach you.`],input:{k:'ph',ph:'07xx xxx xxx',type:'tel',ac:'tel'}},
+ {say:()=>['And your email, for receipts and your weekly rank report. You can skip this.'],input:{k:'em',ph:'you@example.com',type:'email',ac:'email',skip:1}},
+ {say:()=>['Now your people. Your contacts are chapter one of your network.','Bring them in once and I\'ll show you who is already on K3 and who to invite.'],contacts:1},
+ {say:()=>['What brings you to K3?'],chips:['I sell something','I\'m looking for something','Both'],k:'role'},
+ {say:()=>['Which shelf is yours? Think of shelves like departments in a library.'],chips:FIELDS.slice(1),k:'f'},
+ {say:()=>['Now money. I\'ll go slowly, one thing at a time. Tap Next only when you\'re ready.'],chips:['Okay']},
+ {say:()=>['One. Most of K3 is free: scrolling, searching, asking me, saving, and posting a preprint.'],chips:['Next','Say that again']},
+ {say:()=>['Two. To put a Sign up button on your status, you pay KES 5,000.'],chips:['Next','Say that again','Why 5,000?']},
+ {say:()=>['Three. Your rank is never for sale. It only grows when real people join through you.'],chips:['Next','Say that again']},
+ {say:()=>['Four. K3 never holds your money. When people pay you, it goes straight to your own till or Pochi.'],chips:['Next','Say that again']},
+ {say:()=>['Five. When you\'re ready, K3 Pay makes you a pay link, a button for your website, or an API key. You describe it in your own words, and I build it.'],chips:['Next','Say that again','What is an API key?']},
+ {say:()=>['That\'s all of it. Here it is on one card:','PRICES'],chips:['Clear']},
+ {say:()=>['You\'re enrolled. Here is your K3 card.','CARD','From now on I live at the top of your screen. Ask me anything, or search tuition, news, ranks and listings.'],chips:['Open K3']}
+];
+const say=t=>S.log.push({f:'k3',x:t});
+const me=t=>S.log.push({f:'me',x:t});
+function enter(i){S.step=i;STEPS[i].say().forEach(say);save();render()}
+function next(answer){S.hist.push({step:S.step,len:S.log.length,me:{...S.me},c:S.contacts.length});if(answer)me(answer);enter(S.step+1)}
+function undo(){const h=S.hist.pop();if(!h)return;S.step=h.step;S.log.length=h.len;S.me=h.me;S.pasting=false;S.cres=null;if(h.c!=null)S.contacts.length=h.c;save();render()}
+if(!S.log.length)STEPS[0].say().forEach(say);
+
+function bubble(m){
+ if(m.x==='PRICES')return `<div class="msg k3"><div class="kv"><b>Free</b><span>Scroll, search, ask K3, save, post a preprint.</span><b>KES 5,000</b><span>Publish a status with a Sign up button.</span><b>Rank</b><span>Earned by joins. Never bought.</span><b>Pay link</b><span>Free. Money goes straight to your till.</span><b>Button or API</b><span>KES 1,000 a month.</span></div></div>`;
+ if(m.x==='CARD')return `<div class="msg k3" style="padding:6px;background:none;border:0"><div class="idc"><small>K3 card · enrolled ${new Date().toLocaleDateString('en-KE',{day:'numeric',month:'short',year:'numeric'})}</small><span class="num">${esc(S.me.n||'')}</span><span>${esc(S.me.f||'')} shelf · ${esc(S.me.role||'')}</span><span>${esc(S.me.ph||'')}</span><small>No. ${matric()} · ${S.contacts.length} people in your network</small><span class="bar"></span></div></div>`;
+ return `<div class="msg ${m.f}">${esc(m.x)}</div>`}
+function dock(){const st=STEPS[S.step];
+ if(st.input){const i=st.input;return `<form class="say" data-a="ans"><input id="ai" type="${i.type}" autocomplete="${i.ac}" placeholder="${i.ph}" ${i.skip?'':'required'} aria-label="${i.ph}"><button class="send" aria-label="Send">→</button></form>${i.skip?'<div class="chips"><button data-a="skip">Skip</button></div>':''}`}
+ if(st.contacts){
+  if(S.cres)return `<div class="chips"><button class="main" data-a="cdone">Continue</button></div>`;
+  if(S.pasting)return `<form data-a="paste" style="display:flex;flex-direction:column;gap:8px"><div class="say"><textarea id="pt" placeholder="Kendi, 0722 118 903&#10;Murithi, 0711 240 567" aria-label="Paste numbers"></textarea></div><div class="chips"><button class="main">Bring them in</button><button type="button" data-a="nopaste">Back</button></div></form>`;
+  const pick=!S.noPick&&'contacts' in navigator&&'ContactsManager' in window;
+  return `<div class="chips">${pick?'<button class="main" data-a="pick">Pick from phone</button>':''}<label class="${pick?'':'main'}">Import contacts file<input type="file" accept=".vcf,.csv,.txt,text/vcard,text/csv" data-a="file" hidden></label><button data-a="pastego">Paste numbers</button><button data-a="samplec">Try sample contacts</button><button data-a="skipc">Skip</button></div><p class="mut small" style="margin:0">Android: Contacts › Fix &amp; manage › Export to file. The file is read on your phone only.</p>`}
+ if(S.other)return `<form class="say" data-a="otherAns"><input id="oi" required placeholder="${st.k?'Type your own answer':'Ask or say anything'}" aria-label="Your own answer"><button class="send" aria-label="Send">→</button></form><div class="chips"><button data-a="noOther">Back to choices</button></div>`;
+ const last=S.step===STEPS.length-1;
+ return `<div class="chips">${st.chips.map((c,i)=>`<button class="${i?'':'main'}" data-a="chip" data-c="${esc(c)}">${esc(c)}</button>`).join('')}${last?'':'<button data-a="other">Other</button>'}</div>`}
+function vOnb(){
+ return top('Enrol with K3',`<button class="ib" data-a="restartEnrol" aria-label="Start enrolment again">↺</button>`)+
+ `<div class="chat" id="chat"><div class="who"><span class="av">K3</span>K3 Compass</div>${S.log.map(bubble).join('')}</div><div class="dock">${dock()}</div>`}
+function chip(c){const st=STEPS[S.step];
+ if(c==='What do I get?'){me(c);say('A place on the shelves, a search that ranks by real joins, and me, your guide. Free to start.');save();render();return}
+ if(c==='Why 5,000?'){me(c);say('It keeps the shelf serious. Only people ready for customers get the Sign up button. Rank still has to be earned.');save();render();return}
+ if(c==='What is an API key?'){me(c);say('An API key is like a password one computer gives another so they can talk. Your website shows it to K3, and K3 knows the payment belongs to you. You never type it yourself; you paste it once.');save();render();return}
+ if(c==='Say that again'){me(c);STEPS[S.step].say().forEach(say);save();render();return}
+ if(c==='Open K3'){S.me.done=1;S.v=['home'];save();render();return}
+ if(st.k)S.me[st.k]=c;next(c)}
+function parse(txt){const out=[];
+ if(/BEGIN:VCARD/i.test(txt))txt.split(/END:VCARD/i).forEach(b=>{const n=((b.match(/^FN[^:]*:(.*)$/im)||[])[1]||'').trim();const t=(b.match(/^TEL[^:]*:(.*)$/im)||[])[1];if(t)out.push([n,t])});
+ else txt.split(/\n/).forEach(l=>{const m=l.match(/^(.*?)[,;\t]\s*([+\d][\d\s\-()]{6,})\s*$/)||l.match(/^\s*([+\d][\d\s\-()]{6,})\s*$/);if(m)out.push(m[2]?[m[1].trim(),m[2]]:['',m[1]])});
+ return out}
+function bring(list,src){const seen=new Set(S.contacts.map(p=>p.k));let add=0,dup=0,bad=0;
+ list.forEach(([n,ph])=>{const k=norm(ph);if(!k){bad++;return}if(seen.has(k)){dup++;return}seen.add(k);S.contacts.push({n:n||k,k,on:onK3(k)});add++});
+ const on=S.contacts.filter(p=>p.on).length;S.cres={add};S.pasting=false;
+ S.hist.push({step:S.step,len:S.log.length,me:{...S.me},c:S.contacts.length-add});
+ me(src);say(`${add} contacts in. ${on} are already on K3, ${S.contacts.length-on} you can invite.${dup?` ${dup} duplicates skipped.`:''}${bad?` ${bad} lines had no usable number.`:''}`);
+ if(on)say('Already here: '+S.contacts.filter(p=>p.on).slice(0,4).map(p=>p.n).join(', ')+(on>4?' and more.':'.'));
+ save();render()}
+
+/* ---------- home: compass bar + scroll ---------- */
+function ranked(){
+ let L=S.posts.filter(p=>S.shelf==='All'||p.f===S.shelf);
+ const score=p=>p.p?1000+p.j:p.s,isRise=p=>(now-p.d)<10*DAY&&(p.p?p.j<15:p.s>=5);
+ const main=L.filter(p=>!isRise(p)).sort((a,b)=>score(b)-score(a)),rise=L.filter(isRise).sort((a,b)=>score(b)-score(a)).map(p=>({...p,rise:1}));
+ const out=[];let i=0;while(main.length||rise.length){out.push((i+1)%4===0&&rise.length?rise.shift():main.length?main.shift():rise.shift());i++}return out}
+function vHome(){const L=ranked();
+ return `<div class="top"><button class="cbar" data-a="go" data-v="find">${CMP}<span>Ask K3, ${esc(S.me.n||'friend')}, or search…</span></button><button class="ib" data-a="go" data-v="post" aria-label="Post a status">＋</button><button class="ib" data-a="go" data-v="menu" aria-label="Menu">☰</button></div>`+
+ hint('home','Compass is now up top. Tap it to ask or search. Swipe up for statuses; the big number is how many joined.')+
+ `<div class="shelves">${FIELDS.map(f=>`<button data-a="shelf" data-f="${f}" aria-pressed="${S.shelf===f}">${f}</button>`).join('')}</div>
+ <div class="feed" id="feed">${L.length?L.map(card).join(''):`<div class="empty"><h2 style="font-size:26px">This shelf is empty.</h2><p class="mut">Be the first status here.</p><button class="btn" data-a="go" data-v="post">Post a status</button></div>`}</div>`}
+function card(p,i){const j=S.joined[p.id];
+ const act=p.p?(j?`<div class="joined">✓ Joined as ${esc(S.me.n||'you')}</div>`:`<button class="btn" data-a="join" data-id="${p.id}">Sign up</button>`):`<button class="btn" style="background:var(--ink);color:var(--bg)" data-a="saveP" data-id="${p.id}">${j?'✓ Saved':'Save'}</button>`;
+ return `<section class="card"><div class="in ${p.rise?'rise':''}"><span class="pos">#${i+1}</span>
+ <div class="meta"><span class="tag">${esc(p.f)}</span>${p.p?'<span class="tag pub">Published</span>':'<span class="tag">Preprint</span>'}${p.rise?'<span class="tag rise">Rising</span>':''}${p.mine?'<span class="tag">Yours</span>':''}</div>
+ <h2>${esc(p.t)}</h2><p class="abs">${esc(p.a)}</p><div class="mut" style="font-size:14px">${esc(p.by)}</div>
+ <div class="cite"><span class="num">${p.p?p.j:p.s}</span><span>${p.p?'people joined<br>through this':'people saved<br>this preprint'}</span></div>${act}</div></section>`}
+function sheet(){const p=S.posts.find(x=>x.id===S.sheet);if(!p)return'';
+ return `<div class="sheet" data-a="close"><div role="dialog" aria-label="Sign up" onclick="event.stopPropagation()"><h2>Sign up to ${esc(p.t)}?</h2>
+ <div class="kv"><b>Name</b><span>${esc(S.me.n)}</span><b>Phone</b><span>${esc(S.me.ph)}</span><b>Goes to</b><span>${esc(p.by)}</span></div>
+ <button class="btn" data-a="confirm" data-id="${p.id}">Yes, sign me up</button><button class="ghost" data-a="back">Back</button></div></div>`}
+
+/* ---------- compass: search + ask ---------- */
+const TYPES=['All','Listings','Tuition','News','Ranks'];
+function vFind(){
+ return `<div class="top"><button class="ib" data-a="back" aria-label="Back">←</button><input class="q" id="q" value="${esc(S.q)}" placeholder="Ask K3 or search" aria-label="Ask K3 or search" autocomplete="off"></div>
+ <div class="types">${TYPES.map(t=>`<button data-a="type" data-t="${t}" aria-pressed="${S.type===t}">${t}</button>`).join('')}</div>
+ <div class="body"><div id="res" class="res"></div><p class="mut small" style="margin-top:18px">Sample listings, tuition and news are made up for this preview.</p></div>`}
+function results(){const q=S.q.trim().toLowerCase(),has=x=>!q||(x.t+' '+(x.a||'')+' '+(x.by||'')+' '+(x.f||'')).toLowerCase().includes(q),T=S.type;let h='';
+ if(q)h+=`<button class="row ask" data-a="ask">${CMP}<span style="flex:1"><b>Ask K3: "${esc(S.q.trim())}"</b><small>${AI?'K3 answers for you, using what it knows about your shop':'Live answers come from Claude in the full app'}</small></span></button>`;
+ if(/pay|button|api|link|till|mpesa|m-pesa|sell/.test(q)||!q)h+=`<button class="row" data-a="go" data-v="kpay"><span style="flex:1"><b>K3 Pay builder</b><small>Describe how you want to get paid; get a link, button or API key</small></span><span class="k">Pay</span></button>`;
+ if(S.chat.length&&!q)h+=`<div class="sec">Your chat with K3</div>`+S.chat.slice(-3).reverse().map((c,i)=>`<div class="ans"><div class="q2">${esc(c.q)}</div><span data-ans="${S.chat.length-1-i}">${esc(c.a)}</span></div>`).join('');
+ if(!q&&!S.chat.length)h+=`<div class="sec">Try</div>`+['Tuition near Ruiru','Wi-Fi from 10 bob','Top timber sellers'].map(t=>`<button class="row" data-a="try" data-t="${esc(t)}"><span>${esc(t)}</span></button>`).join('');
+ const sec=(name,arr,row)=>{const r=arr.filter(has);if(r.length)h+=`<div class="sec">${name}</div>`+r.slice(0,6).map(row).join('')};
+ if(T==='All'||T==='Listings')sec('Listings',S.posts,p=>`<button class="row" data-a="open" data-id="${p.id}"><span style="flex:1"><b>${esc(p.t)}</b><small>${esc(p.by)} · ${p.p?p.j+' joined':p.s+' saved'}</small></span><span class="k">${esc(p.f)}</span></button>`);
+ if(T==='All'||T==='Tuition')sec('Tuition',TUITION,x=>`<div class="row"><span style="flex:1"><b>${esc(x.t)}</b><small>${esc(x.a)} · ${esc(x.by)}</small></span><span class="k">Tuition</span></div>`);
+ if(T==='All'||T==='News')sec('News from the crawlers',NEWS,x=>`<div class="row"><span style="flex:1"><b>${esc(x.t)}</b><small>${esc(x.a)}</small></span><span class="k">News</span></div>`);
+ if(T==='All'||T==='Ranks'){const R=FIELDS.slice(1).map(f=>{const b=S.posts.filter(p=>p.f===f&&p.p).sort((a,c)=>c.j-a.j)[0];return b&&{t:f+' shelf: '+b.t,a:b.j+' joined, number 1',f,id:b.id}}).filter(Boolean);sec('Ranks',R,x=>`<button class="row" data-a="open" data-id="${x.id}"><span style="flex:1"><b>${esc(x.t)}</b><small>${esc(x.a)}</small></span><span class="k">#1</span></button>`)}
+ const el=document.getElementById('res');if(el)el.innerHTML=h||'<p class="mut">Nothing yet. Ask K3 instead.</p>'}
+async function ask(){const q=S.q.trim();if(!q)return;const c={q,a:'Thinking…'};S.chat.push(c);S.q='';const qi=document.getElementById('q');if(qi)qi.value='';save();results();
+ const idx=S.chat.length-1,paint=()=>{const s=document.querySelector(`[data-ans="${idx}"]`);if(s)s.textContent=c.a};
+ if(!AI){c.a='In the full app, this question goes to Claude, rented by K3 for the hard parts: coding, money and payments. This preview can\'t reach it here.';save();paint();return}
+ const ctx=`You are K3 Compass, the guide inside k3nya.com, a Kenyan network where shops and people post statuses on shelves (Food, Timber, Money, School, Farm, Beauty, Tech). Ranking is by real sign-ups, never paid. Prices: free to scroll, search, ask and post a preprint; KES 5,000 publishes a status with a Sign up button. Polaris is K3's free deni book. K3 never holds anyone's money. User: ${S.me.n||'unknown'}, shelf ${S.me.f||'unknown'}, ${S.me.role||''}, ${S.contacts.length} contacts brought in. Reply in plain, warm English (Swahili if they write Swahili), under 90 words, no markdown. Be concrete and Kenyan. Question: ${q}`;
+ try{const r=await AI(ctx,{modelTier:'quick',cache:false,onText:({text})=>{c.a=text;paint()}});c.a=r.text}catch(e){c.a=e.code==='rate_limited'?'Too many questions at once. Try again in a minute.':'K3 couldn\'t answer just now.'}
+ save();paint()}
+
+/* ---------- chat helper for "Other" during enrolment ---------- */
+async function askInChat(v){
+ if(!AI){say('Noted. A person from K3 will read this. When you\'re ready, pick a choice or tap Next.');save();render();return}
+ say('…');save();render();const i=S.log.length-1;
+ try{const r=await AI(`You are K3, a warm, professional guide enrolling someone on k3nya.com (Kenyan network: free to scroll/search/ask/save/post a preprint; KES 5,000 publishes a status with a Sign up button; rank earned by joins, never bought; K3 never holds money; K3 Pay makes pay links (free), website buttons or API keys (KES 1,000 a month)). The person may be neurodivergent: answer slowly, one idea, under 50 words, plain words, no markdown. Their message: ${v}`,{modelTier:'quick',cache:false});S.log[i].x=r.text}
+ catch(e){S.log[i].x='I couldn\'t answer that just now. Pick a choice when you\'re ready.'}
+ save();render()}
+
+/* ---------- K3 Pay: describe it, Claude judges and builds ---------- */
+const PAYEX=['A pay link for wardrobe deposits of 2,000','A button on my website for timber orders','Sell Wi-Fi from 10 to 1,000 bob, max 3 a day per person'];
+const rid=n=>Array.from({length:n},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
+function guess(q){const L=q.toLowerCase(),n=(q.match(/\d[\d,]*/g)||[]).map(x=>+x.replace(/,/g,'')).filter(x=>x>=1);
+ const cap=+(L.match(/(?:max|maximum|limit|up to)\s*(\d+)\s*(?:a|per|\/)\s*day/)||[])[1]||null;
+ const amts=n.filter(x=>x!==cap),dom=(L.match(/[a-z0-9-]+\.(?:co\.ke|com|ke|org|shop)/)||[])[0]||'';
+ let verdict='approved',reason='Money goes straight to your own till, inside the K3 network.';
+ if(/bet|casino|crypto|forex|loan|lend|invest.*return/.test(L)){verdict='refused';reason='K3 Pay doesn\'t do betting, crypto, forex, lending or investment schemes.'}
+ else if(/data|wi-?fi|bundle|airtime/.test(L)){verdict='check';reason='Selling internet or bundles needs the right licence or dealer status. Boma checks it before your live key.'}
+ else if(dom&&!/k3nya\.com/.test(dom)){verdict='check';reason=`Register ${dom} with K3 first, so payments from it are known to be yours.`}
+ return{kind:/api/.test(L)?'api':/website|site|button|embed/.test(L)?'button':'link',label:q.slice(0,60),min:amts.length>1?Math.min(...amts):null,max:amts.length>1?Math.max(...amts):null,fixed:amts.length===1?amts[0]:null,cap_per_day:cap,domain:dom||'k3nya.com',verdict,reason}}
+async function buildPay(){const q=(S.payQ||'').trim();if(!q)return;S.pay={busy:1,q};S.payN=0;save();render();let c;
+ if(AI){try{c=await AI.json(`You configure K3 Pay, a payment-link product on k3nya.com (Kenya). Read the seller's request and return ONLY JSON: {"kind":"link"|"button"|"api","label":string (short, what is being paid for),"fixed":number|null,"min":number|null,"max":number|null,"cap_per_day":number|null (max purchases per customer per day, if they asked for a limit),"domain":string (their website domain, or "k3nya.com"),"verdict":"approved"|"check"|"refused","reason":string (one plain sentence, under 25 words)}.
+Ecosystem rules you judge by: payments must go straight to the seller's own M-Pesa till, Pochi or paybill (K3 never holds money); websites must be on k3nya.com or a domain the seller registers with K3, otherwise verdict "check"; selling internet, data, Wi-Fi or airtime is "check" (needs licence or dealer status); betting, crypto, forex, lending and investment-return schemes are "refused". Amounts are KES.
+Seller: ${S.me.n||'unknown'}, shelf ${S.me.f||'unknown'}. Request: ${q}`,{modelTier:'quick',cache:false})}catch(e){c=null}}
+ if(!c||typeof c!=='object')c=guess(q);
+ const slug=(S.me.n||'shop').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10)+'-'+rid(4);
+ S.pay={q,c,slug,key:'k3_test_'+rid(20)};save();render()}
+function vKpay(){const P=S.pay;
+ const intro=`<div class="msg k3">Tell me how you want to get paid, in your own words. I'll check it fits K3, then build it with you, one step at a time.</div>`;
+ if(!P)return top('K3 Pay')+`<div class="chat">${intro}<div class="msg k3">For example:</div></div><div class="dock"><div class="chips">${PAYEX.map(t=>`<button data-a="payEx" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+ <form class="say" data-a="payGo"><input id="pq" required value="${esc(S.payQ)}" placeholder="Describe your pay button" aria-label="Describe your pay button"><button class="send" aria-label="Build">→</button></form></div>`;
+ if(P.busy)return top('K3 Pay')+`<div class="chat">${intro}<div class="msg me">${esc(P.q)}</div><div class="msg k3">Reading what you asked for…</div></div>`;
+ const c=P.c,amt=c.fixed?`KES ${(+c.fixed).toLocaleString()}`:c.min!=null?`KES ${(+c.min).toLocaleString()} to ${(+c.max).toLocaleString()}, the customer picks`:'The customer types the amount';
+ const link=`https://k3nya.com/pay/${P.slug}`,code=`<script src="https://k3nya.com/pay.js" data-k3="${P.slug}"><\/script>`;
+ const kindName={link:'A pay link',button:'A pay button for a website',api:'An API key'}[c.kind]||'A pay link';
+ const cards=[
+  `<div class="msg k3"><b>Step 1. What I understood.</b><div class="kv" style="margin-top:8px"><b>Type</b><span>${kindName}</span><b>For</b><span>${esc(c.label)}</span><b>Amount</b><span>${esc(amt)}</span>${c.cap_per_day?`<b>Limit</b><span>${esc(c.cap_per_day)} a day per customer</span>`:''}<b>Where</b><span>${esc(c.domain||'k3nya.com')}</span></div></div>`,
+  `<div class="msg k3"><b>Step 2. Does it fit K3?</b><br><span style="color:${c.verdict==='approved'?'var(--ok)':c.verdict==='refused'?'#e5484d':'var(--acc)'};font-weight:600">${c.verdict==='approved'?'Yes, approved.':c.verdict==='refused'?'No, K3 can\'t do this one.':'Almost. One check first.'}</span><br>${esc(c.reason)}</div>`];
+ if(c.verdict!=='refused')cards.push(
+  `<div class="msg k3"><b>Step 3. Your money route.</b><br>When someone pays, the money goes straight to your own till or Pochi. K3 never touches it. Your till is linked when Boma confirms you.</div>`,
+  `<div class="msg k3"><b>Step 4. Your pay link.</b> Free. Share it anywhere: WhatsApp, TikTok bio, a poster.<div class="ans" style="margin-top:8px;word-break:break-all">${esc(link)}</div><div class="chips" style="margin-top:8px"><button data-a="copy" data-t="${esc(link)}">Copy link</button></div></div>`,
+  c.kind==='link'?`<div class="msg k3"><b>Step 5. Want more later?</b><br>For KES 1,000 a month, the same thing becomes a button on your website or an API key. Just ask me.</div>`:
+  `<div class="msg k3"><b>Step 5. ${c.kind==='api'?'Your API key':'Your website button'}.</b> KES 1,000 a month.<div class="ans" style="margin-top:8px;word-break:break-all;font-size:14px">${esc(c.kind==='api'?P.key:code)}</div><div class="chips" style="margin-top:8px"><button data-a="copy" data-t="${esc(c.kind==='api'?P.key:code)}">Copy</button></div><span class="mut small">${c.kind==='api'?'This is a test key. Your live key comes after Boma confirms your till.':'Paste this once into your website. The button appears where you paste it.'}</span></div>`);
+ const shown=cards.slice(0,S.payN+1),more=S.payN<cards.length-1;
+ return top('K3 Pay')+`<div class="chat" id="chat">${intro}<div class="msg me">${esc(P.q)}</div>${shown.join('')}</div>
+ <div class="dock"><div class="chips">${more?'<button class="main" data-a="payNext">Next step</button>':''}<button data-a="payNew">Describe another</button>${more?'':'<button data-a="back">Done</button>'}</div><p class="mut small" style="margin:0">Preview: links and keys here are examples and don't take real payments yet.</p></div>`}
+
+/* ---------- menu, post, pay, mine ---------- */
+function vMenu(){return top('Menu')+`<div class="body"><div class="list">
+ <button class="row" data-a="go" data-v="idcard"><span><b>My K3 card</b><small>${esc(S.me.n||'')} · ${matric()}</small></span></button>
+ <button class="row" data-a="go" data-v="post"><span><b>Post a status</b><small>Free preprint, or KES 5,000 to publish</small></span></button>
+ <button class="row" data-a="go" data-v="kpay"><span><b>K3 Pay</b><small>Describe it, get a pay link, button or API key</small></span></button>
+ <button class="row" data-a="go" data-v="mine"><span><b>My statuses</b><small>${S.posts.filter(p=>p.mine).length} posted</small></span></button>
+ <button class="row" data-a="go" data-v="people"><span><b>My people</b><small>${S.contacts.length} contacts · ${S.contacts.filter(p=>p.on).length} on K3</small></span></button>
+ <button class="row" data-a="hintsOn"><span><b>Show tips again</b><small>Bring back the dark hint bars</small></span></button>
+ <button class="row" data-a="reset"><span><b style="color:var(--acc)">Start over</b><small>New enrolment, everything back to the demo</small></span></button>
+ </div><p class="mut small" style="margin-top:18px">Prototype. Sample statuses are made up. Payments are simulated and nothing leaves this phone except questions you ask K3.</p></div>`}
+function vCard(){return top('My K3 card')+`<div class="body">${bubble({x:'CARD'})}</div>`}
+function vPeople(){const on=S.contacts.filter(p=>p.on),off=S.contacts.filter(p=>!p.on);
+ const msg=encodeURIComponent(`Hi, I'm on K3 now. Find me and my shop at https://k3nya.com`);
+ return top('My people')+`<div class="body"><div class="list">${S.contacts.length?'':'<p class="mut">No contacts yet.</p>'}
+ ${on.length?'<div class="sec">On K3</div>':''}${on.map(p=>`<div class="row"><span style="flex:1"><b>${esc(p.n)}</b><small>${esc(p.k)}</small></span><span class="k">On K3</span></div>`).join('')}
+ ${off.length?'<div class="sec">Invite</div>':''}${off.map(p=>`<div class="row"><span style="flex:1"><b>${esc(p.n)}</b><small>${esc(p.k)}</small></span><a class="k" style="color:var(--acc)" href="https://wa.me/254${p.k.slice(1)}?text=${msg}" target="_blank" rel="noopener">Invite</a></div>`).join('')}</div></div>`}
+function vPost(){const d=S.draft;
+ return top('Post a status')+`<form class="body" data-a="post">
+ <div class="field"><label for="pt">Title</label><input id="pt" required maxlength="60" value="${esc(d.t||'')}" placeholder="What do you offer?"></div>
+ <div class="field"><label for="pf">Shelf</label><select id="pf">${FIELDS.slice(1).map(f=>`<option ${(d.f||S.me.f)===f?'selected':''}>${f}</option>`).join('')}</select></div>
+ <div class="field"><label for="pa">One-line abstract</label><textarea id="pa" required maxlength="140" placeholder="Price, place, why you">${esc(d.a||'')}</textarea></div>
+ <div class="field"><label for="pb">Your name and area</label><input id="pb" required value="${esc(d.by||S.me.n||'')}" placeholder="e.g. Koome · Ruiru"></div>
+ <div class="choice"><button type="button" data-a="tier" data-t="free" aria-pressed="${d.tier==='free'}"><b>Free</b><span class="mut small">Preprint. People can save it.</span></button>
+ <button type="button" data-a="tier" data-t="pub" aria-pressed="${d.tier==='pub'}"><b>KES 5,000</b><span class="mut small">Published, with a Sign up button.</span></button></div>
+ ${d.tier==='pub'?`<div class="field"><label for="pl">Where Sign up sends people</label><input id="pl" required value="${esc(d.l||'')}" placeholder="WhatsApp, website or form link"></div>`:''}
+ <button class="btn">${d.tier==='pub'?'Continue to payment':'Post free'}</button></form>`}
+function vPay(){return top('Pay to publish')+`<form class="body" data-a="pay"><div class="pay"><div class="mut small">Send by M-Pesa</div><div class="num">KES 5,000</div><div>Pochi la Biashara · 0759 610 468</div></div>
+ <div class="field"><label for="mc">M-Pesa code from the SMS</label><input id="mc" required minlength="8" maxlength="12" style="text-transform:uppercase" placeholder="e.g. SLK4H2X9QP"></div>
+ <p class="mut small">The code goes to Boma. Once it's confirmed, your Sign up button switches on. In this preview, confirmation is instant.</p><button class="btn">Submit code</button></form>`}
+function vMine(){const M=S.posts.filter(p=>p.mine);
+ return top('My statuses')+`<div class="body"><div class="list">${M.length?M.map(p=>`<div class="row"><span style="flex:1"><b>${esc(p.t)}</b><small>${p.p?'Published · '+p.j+' joined':'Preprint · '+p.s+' saved'}</small></span>${p.p?'':`<button class="ghost" style="width:auto;padding:0 12px" data-a="upgrade" data-id="${p.id}">Publish</button>`}</div>`).join(''):'<p class="mut">Nothing posted yet.</p><button class="btn" data-a="go" data-v="post">Post a status</button>'}</div></div>`}
+
+const V={kpay:vKpay,onb:vOnb,home:vHome,find:vFind,menu:vMenu,idcard:vCard,people:vPeople,post:vPost,pay:vPay,mine:vMine};
+function render(){const y=document.getElementById('feed')?.scrollTop;app.innerHTML=(V[cur()]||vHome)()+(S.sheet?sheet():'');
+ const f=document.getElementById('feed');if(f&&y)f.scrollTop=y;
+ const c=document.getElementById('chat');if(c)c.scrollTop=c.scrollHeight;
+ if(cur()==='find'){results();const q=document.getElementById('q');q.focus()}
+ const ai=document.getElementById('ai')||document.getElementById('oi');if(ai)ai.focus({preventScroll:true})}
+const home=()=>{S.v=['home'];save();render()};
+
+app.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b||b.tagName==='FORM'||b.tagName==='INPUT')return;const a=b.dataset.a,id=b.dataset.id,P=S.posts.find(x=>x.id===id);
+ if(a==='back')back();
+ else if(a==='close'&&e.target===b){S.sheet=null;render()}
+ else if(a==='chip')chip(b.dataset.c);
+ else if(a==='skip')next('Skip');
+ else if(a==='other'){S.other=true;render()}
+ else if(a==='noOther'){S.other=false;render()}
+ else if(a==='payEx'){S.payQ=b.dataset.t;save();render()}
+ else if(a==='payBuild')buildPay();
+ else if(a==='payNext'){S.payN++;save();render()}
+ else if(a==='payNew'){S.pay=null;S.payN=0;S.payQ='';save();render()}
+ else if(a==='copy'){const t=b.dataset.t;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(err){b.textContent='Press and hold the text to copy'}}
+ else if(a==='restartEnrol'){const keep={posts:S.posts,joined:S.joined};S=fresh();Object.assign(S,keep);STEPS[0].say().forEach(say);save();render()}
+ else if(a==='pastego'){S.pasting=true;render()}
+ else if(a==='nopaste'){S.pasting=false;render()}
+ else if(a==='samplec')bring(SAMPLE_C,'Try sample contacts');
+ else if(a==='skipc')next('Skip for now');
+ else if(a==='cdone'){S.cres=null;next('')}
+ else if(a==='pick'){try{const r=await navigator.contacts.select(['name','tel'],{multiple:true});bring(r.flatMap(c=>(c.tel||[]).slice(0,1).map(t=>[(c.name||[])[0]||'',t])),'Picked from phone')}catch(err){S.noPick=true;say('Your phone didn\'t allow picking here. Try a contacts file instead.');save();render()}}
+ else if(a==='go')go(b.dataset.v);
+ else if(a==='shelf'){S.shelf=b.dataset.f;save();render();document.getElementById('feed').scrollTop=0}
+ else if(a==='hint'){S.hints[b.dataset.k]=1;save();render()}
+ else if(a==='join'){S.sheet=id;render()}
+ else if(a==='confirm'){P.j++;S.joined[id]=1;S.sheet=null;save();render()}
+ else if(a==='saveP'){if(S.joined[id]){P.s--;delete S.joined[id]}else{P.s++;S.joined[id]=1}save();render()}
+ else if(a==='type'){S.type=b.dataset.t;save();render()}
+ else if(a==='try'){S.q=b.dataset.t;save();render()}
+ else if(a==='ask')ask();
+ else if(a==='open'){const L=ranked();S.shelf='All';home();const i=ranked().findIndex(x=>x.id===id);const f=document.getElementById('feed');if(f&&i>=0)f.children[i].scrollIntoView()}
+ else if(a==='tier'){keepDraft();S.draft.tier=b.dataset.t;save();render()}
+ else if(a==='upgrade'){S.draft={...P,tier:'pub',up:id};go('post')}
+ else if(a==='hintsOn'){S.hints={};save();home()}
+ else if(a==='reset'){const h=document.createElement('div');h.className='sheet';h.innerHTML=`<div><h2>Start over?</h2><p class="mut" style="margin:0">Your enrolment, contacts, posts and joins go back to the demo.</p><button class="btn" id="yes">Yes, start over</button><button class="ghost" id="no">Back</button></div>`;document.body.append(h);h.querySelector('#no').onclick=()=>h.remove();h.querySelector('#yes').onclick=()=>{h.remove();S=fresh();STEPS[0].say().forEach(say);save();render()}}
+});
+app.addEventListener('change',e=>{if(e.target.dataset.a!=='file'||!e.target.files[0])return;const r=new FileReader();r.onload=()=>bring(parse(String(r.result)),'Imported '+e.target.files[0].name);r.readAsText(e.target.files[0])});
+function keepDraft(){const d=S.draft;['t:pt','f:pf','a:pa','by:pb','l:pl'].forEach(x=>{const[k,i]=x.split(':');const v=document.getElementById(i)?.value;if(v!==undefined)d[k]=v})}
+app.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;save();results()}else if(cur()==='post'){keepDraft();save()}});
+app.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'){e.preventDefault();ask()}});
+app.addEventListener('submit',e=>{e.preventDefault();const a=e.target.dataset.a,g=i=>document.getElementById(i).value.trim();
+ if(a==='otherAns'){const v=g('oi'),st=STEPS[S.step];S.other=false;if(st.k){S.me[st.k]=v;next(v)}else if(st.input){S.me[st.input.k]=v;next(v)}else{me(v);askInChat(v)}return}
+ if(a==='payGo'){S.payQ=g('pq');buildPay();return}
+ if(a==='ans'){const st=STEPS[S.step].input,v=g('ai');if(st.k==='ph'&&!norm(v)){say('That number doesn\'t look Kenyan. Try 07xx or 01xx, ten digits.');save();render();return}S.me[st.k]=st.k==='ph'?norm(v):v;next(v||'Skip')}
+ else if(a==='paste')bring(parse(g('pt')),'Pasted numbers');
+ else if(a==='post'){keepDraft();const d=S.draft;if(d.tier==='free'){S.posts.unshift({id:'m'+Date.now(),f:d.f||S.me.f||'Food',t:d.t,a:d.a,by:d.by,p:0,j:0,s:0,d:Date.now(),mine:1});S.draft={tier:'pub'};S.shelf='All';home()}else go('pay')}
+ else if(a==='pay'){const d=S.draft,p=d.up&&S.posts.find(x=>x.id===d.up);
+  if(p)Object.assign(p,{t:d.t,a:d.a,by:d.by,f:d.f||p.f,l:d.l,p:1,j:0});else S.posts.unshift({id:'m'+Date.now(),f:d.f||S.me.f||'Food',t:d.t,a:d.a,by:d.by,l:d.l,p:1,j:0,s:0,d:Date.now(),mine:1});
+  S.draft={tier:'pub'};S.shelf='All';home()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)back()});
+save();render();
+}
+</script>
+</body>
+</html>
